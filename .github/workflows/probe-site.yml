@@ -1,0 +1,49 @@
+name: probe-site
+
+# 用 GitHub 的海外网络探测 Vercel 线上地址是否可达，并把结果写回仓库
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/probe-site.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Curl home page and api
+        run: |
+          set -e
+          URL="https://ai-naming-self.vercel.app"
+          CODE_HOME=$(curl -s -o home.html -w '%{http_code}' --max-time 30 "$URL/" || echo '000')
+          CODE_API=$(curl -s -o api.json -w '%{http_code}' --max-time 30 "$URL/api/name" || echo '000')
+          echo "home=$CODE_HOME api=$CODE_API"
+          {
+            echo "# 线上探测结果"
+            echo ""
+            echo "- 时间（UTC）: $(date -u '+%Y-%m-%d %H:%M:%S')"
+            echo "- 首页 GET / → HTTP $CODE_HOME"
+            echo "- 接口 GET /api/name → HTTP $CODE_API"
+            echo ""
+            echo "## 首页前 120 字符"
+            echo '```'
+            head -c 120 home.html || true
+            echo '```'
+            echo ""
+            echo "## /api/name 返回"
+            echo '```json'
+            cat api.json || true
+            echo '```'
+          } > probe-result.md
+          cat probe-result.md
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add probe-result.md
+          git commit -m "chore: 线上探测结果 $(date -u '+%Y-%m-%dT%H:%MZ')" || echo "no change"
+          git push || echo "push skipped"
