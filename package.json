@@ -1,0 +1,17 @@
+{
+  "name": "ai-naming-stage1",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI 起名：Vercel Node 函数 + 多模型切换（豆包/DeepSeek/Qwen/Kimi）+ Supabase 历史",
+  "scripts": {
+    "dev": "npx vercel dev"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "dotenv": "^16.6.1"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
