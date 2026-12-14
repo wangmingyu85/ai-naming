@@ -1,0 +1,23 @@
+name: del-temp
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/del-temp.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove temp files
+        run: |
+          git rm -q --ignore-unmatch docs/pages-state.txt .github/workflows/pages-status.yml probe-ai.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: 清理临时探测文件" || echo "nothing to commit"
+          git push || echo "nothing to push"
