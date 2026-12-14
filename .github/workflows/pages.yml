@@ -1,4 +1,4 @@
-name: enable-pages
+name: publish-pages
 
 on:
   workflow_dispatch:
@@ -11,10 +11,26 @@ permissions:
   pages: write
 
 jobs:
-  enable:
+  build-and-enable:
     runs-on: ubuntu-latest
     steps:
-      - name: Enable GitHub Pages (branch main, /docs)
+      - uses: actions/checkout@v4
+
+      - name: Pull demo page from object storage
+        run: |
+          curl -sSL "https://lzpqgyvbwjfpueasixll.supabase.co/storage/v1/object/public/site/index.html" -o docs/index.html
+          echo "bytes: $(wc -c < docs/index.html)"
+          head -c 120 docs/index.html
+
+      - name: Commit page
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/index.html
+          git commit -m "docs: 国内直连演示页（Edge Function 版）" || echo "no change"
+          git push || echo "nothing to push"
+
+      - name: Enable GitHub Pages (main /docs)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
