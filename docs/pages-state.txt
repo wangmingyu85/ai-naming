@@ -1,0 +1,22 @@
+== GET /pages ==
+{
+  "message": "Not Found",
+  "documentation_url": "https://docs.github.com/rest/pages/pages#get-a-apiname-pages-site",
+  "status": "404"
+}
+
+== GET /pages/builds/latest ==
+{
+  "message": "Not Found",
+  "documentation_url": "https://docs.github.com/rest/pages/pages#get-latest-pages-build",
+  "status": "404"
+}
+
+== POST /pages/builds ==
+{
+  "message": "The repository does not have a GitHub Pages site. See https://docs.github.com/v3/repos/pages/",
+  "documentation_url": "https://docs.github.com/rest/pages/pages#request-a-apiname-pages-build",
+  "status": "403"
+}
+
+HTTP 403
