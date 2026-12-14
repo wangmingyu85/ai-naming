@@ -1,0 +1,62 @@
+name: probe-ai
+
+# 线上端到端验证：真的 POST 一次起名，看模型是否流式返回、Supabase 是否写入成功
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/probe-ai.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: POST /api/name (doubao)
+        run: |
+          URL="https://ai-naming-self.vercel.app/api/name"
+          curl -sN --max-time 90 -X POST "$URL" \
+            -H 'Content-Type: application/json' \
+            -d '{"requirement":"女孩，姓苏，温柔诗意，偏古风","model":"doubao"}' > stream-doubao.txt || true
+          echo "=== 字节数 $(wc -c < stream-doubao.txt) ==="
+          tail -c 600 stream-doubao.txt
+          {
+            echo "# 线上起名端到端探测"
+            echo ""
+            echo "- 时间（UTC）: $(date -u '+%Y-%m-%d %H:%M:%S')"
+            echo "- 请求: POST /api/name  model=doubao  requirement=女孩，姓苏，温柔诗意，偏古风"
+            echo "- 流式响应字节数: $(wc -c < stream-doubao.txt)"
+            echo ""
+            echo "## 拼接后的名字文本"
+            echo '```'
+            python3 - <<'PY'
+import json,re
+txt=open('stream-doubao.txt',encoding='utf-8').read()
+out=''
+last=None
+for line in txt.splitlines():
+    line=line.strip()
+    if not line.startswith('data:'): continue
+    p=line[5:].strip()
+    if not p or p=='[DONE]': continue
+    try: j=json.loads(p)
+    except: continue
+    if 'text' in j: out+=j['text']
+    if 'done' in j: last=j
+print(out.strip() or '(无正文)')
+print('')
+print('done 事件:', json.dumps(last, ensure_ascii=False) if last else '(无)')
+PY
+            echo '```'
+          } > probe-ai.md
+          cat probe-ai.md
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add probe-ai.md
+          git commit -m "chore: 线上起名探测结果 $(date -u '+%Y-%m-%dT%H:%MZ')" || echo "no change"
+          git push || echo "push skipped"
