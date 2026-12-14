@@ -68,3 +68,22 @@ vercel dev            # 需要先 vercel login；页面在 http://localhost:3000
 - 调试：`sql/debug-disable-rls.sql`，建表后执行 `alter table public.name_history disable row level security;`，anon 可直接读写，最快跑通。
 - 正式：`sql/init.sql`，重新 `enable row level security` 并建策略；更严的做法是写入只走服务端 `service_role`，并从 anon 收回 `insert / select`。
 - 完整说明（含可直接写进报告的段落、恢复命令、上线检查项）：`docs/supabase-权限配置.md`。
+
+## 国内直连演示版（GitHub Pages + Supabase Edge Function）
+
+`*.vercel.app` 在国内被 DNS 污染、手机和宽带都打不开，所以额外做了一份**同一套代码**的国内可直连入口，作业主体仍然是 Vercel 版。
+
+| 用途 | 地址 |
+| --- | --- |
+| 国内可直连演示页 | https://wangmingyu85.github.io/ai-naming/ |
+| 对应的接口（SSE） | https://lzpqgyvbwjfpueasixll.supabase.co/functions/v1/name |
+
+要点：
+
+- 页面 `docs/index.html` 与 `index.html` 逻辑一致，只把接口地址改成 Edge Function 的绝对地址；由 GitHub Pages 托管（`main` 分支 `/docs` 目录）。
+- 接口 `supabase/functions/name/index.ts` 是把 `api/name.js` 移植到 Deno：仍是 `modelConfigMap` + 一个 `streamChat`，SSE 格式、库表写入完全一致；`verify_jwt` 已关闭，匿名可以直接访问。
+- Supabase 的 `*.supabase.co` 域名会把非 JSON 响应强制改成 `text/plain`，所以页面不能放在函数里，只能页面归静态托管、接口归函数。
+- 密钥只存在 Supabase 的 Edge Function Secrets（`ARK_API_KEY`）里，前端不接触 API Key。
+- 重新发布页面：`.github/workflows/pages.yml`（从对象存储 `site` 桶拉 `index.html` 覆盖 `docs/`，再确保 Pages 已启用）。
+
+实测（国内网络直连）：豆包、Kimi 均可在页面上流式出名字并写入 `name_history`；Qwen 未配密钥，下拉框显示「缺少密钥」。
